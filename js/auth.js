@@ -1,13 +1,28 @@
-function login(username, password) {
-  let role;
+// js/auth.js
 
-  if (username === "admin" && password === "admin123") {
-    role = "admin";
-  } else {
+const USERS = [
+  { username: "admin", password: "admin123", role: "admin" },
+  { username: "staff", password: "staff123", role: "staff" },
+  { username: "user",  password: "user123",  role: "user"  }
+];
+
+// Where each role lands after login / when redirected away
+const ROLE_DASHBOARDS = {
+  admin: "admin-dashboard.html",
+  staff: "staff-dashboard.html",
+  user:  "user-dashboard.html"
+};
+
+function login(username, password) {
+  const match = USERS.find(
+    (u) => u.username === username && u.password === password
+  );
+
+  if (!match) {
     return null;
   }
 
-  const session = { username: username, role: role };
+  const session = { username: match.username, role: match.role };
   sessionStorage.setItem("session", JSON.stringify(session));
   return session;
 }
@@ -20,7 +35,7 @@ function getSession() {
 
   try {
     const session = JSON.parse(savedSession);
-    if (session && session.role === "admin") {
+    if (session && (session.role === "admin" || session.role === "staff" || session.role === "user")) {
       return session;
     }
   } catch {
@@ -34,13 +49,16 @@ function requireRole(role) {
   const session = getSession();
   if (!session) {
     window.location.href = "../index.html";
-  } else if (session.role !== role) {
-    if (session.role === "admin") {
-      window.location.href = "admin-dashboard.html";
-    } else {
-      return null;
-    }
+    return null;
   }
+
+  if (session.role !== role) {
+    // Send them to their own dashboard instead of leaving them stuck
+    window.location.href = ROLE_DASHBOARDS[session.role] || "../index.html";
+    return null;
+  }
+
+  return session;
 }
 
 function logout() {
